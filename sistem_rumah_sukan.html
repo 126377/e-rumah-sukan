@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pengurusan Rumah Sukan Sekolah</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white; color: black; font-size: 12pt; }
+            table { width: 100%; border-collapse: collapse; }
+            th, td { border: 1px solid #666 !important; padding: 6px 8px !important; }
+            .page-break { page-break-before: always; }
+        }
+        .house-merah { border-top: 4px solid #ef4444; }
+        .house-biru { border-top: 4px solid #3b82f6; }
+        .house-hijau { border-top: 4px solid #10b981; }
+        .house-kuning { border-top: 4px solid #eab308; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen">
+
+    <!-- Header Section -->
+    <header class="bg-indigo-700 text-white shadow-lg no-print">
+        <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-indigo-800 rounded-lg">
+                    <i data-lucide="trophy" class="w-8 h-8 text-yellow-300"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight">e-Rumah Sukan</h1>
+                    <p class="text-xs text-indigo-200">Sistem Pengurusan & Agihan Rumah Sukan Murid</p>
+                </div>
+            </div>
+            
+            <div class="flex flex-wrap gap-2">
+                <button onclick="openModal('addStudentModal')" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1 shadow">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i> Murid Baru (Tig. 1)
+                </button>
+                <button onclick="openModal('bulkClassModal')" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1 shadow">
+                    <i data-lucide="arrow-right-left" class="w-4 h-4"></i> Kemaskini Kelas (T3→T4)
+                </button>
+                <button onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-800 text-white px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1 border border-indigo-400">
+                    <i data-lucide="printer" class="w-4 h-4"></i> Cetak Senarai
+                </button>
+                <button onclick="exportCSV()" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1">
+                    <i data-lucide="download" class="w-4 h-4"></i> Eksport Excel/CSV
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Printable Header (Only visible on print) -->
+    <div class="hidden print-only p-4 text-center border-b-2 border-slate-800 mb-4">
+        <h1 class="text-2xl font-bold uppercase">SENARAI AHLI RUMAH SUKAN SEKOLAH</h1>
+        <p id="printSubtitle" class="text-sm text-slate-600">Tarikh Cetakan: <span id="printDate"></span></p>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+
+        <!-- Stat Cards (Houses Summary) -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 no-print">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <div class="text-xs font-semibold text-slate-500 uppercase">Jumlah Murid</div>
+                <div class="text-2xl font-extrabold text-slate-800 mt-1" id="statTotal">0</div>
+                <div class="text-xs text-slate-400 mt-1">Berdaftar dalam sistem</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 house-merah">
+                <div class="text-xs font-semibold text-red-600 uppercase">Rumah Merah</div>
+                <div class="text-2xl font-extrabold text-red-700 mt-1" id="statMerah">0</div>
+                <div class="text-xs text-slate-400 mt-1" id="pctMerah">0% dari keseluruhan</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 house-biru">
+                <div class="text-xs font-semibold text-blue-600 uppercase">Rumah Biru</div>
+                <div class="text-2xl font-extrabold text-blue-700 mt-1" id="statBiru">0</div>
+                <div class="text-xs text-slate-400 mt-1" id="pctBiru">0% dari keseluruhan</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 house-hijau">
+                <div class="text-xs font-semibold text-emerald-600 uppercase">Rumah Hijau</div>
+                <div class="text-2xl font-extrabold text-emerald-700 mt-1" id="statHijau">0</div>
+                <div class="text-xs text-slate-400 mt-1" id="pctHijau">0% dari keseluruhan</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 house-kuning">
+                <div class="text-xs font-semibold text-yellow-600 uppercase">Rumah Kuning</div>
+                <div class="text-2xl font-extrabold text-yellow-700 mt-1" id="statKuning">0</div>
+                <div class="text-xs text-slate-400 mt-1" id="pctKuning">0% dari keseluruhan</div>
+            </div>
+        </div>
+
+        <!-- Data Import / Backup Banner -->
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex flex-col md:flex-row justify-between items-center gap-3 no-print">
+            <div class="flex items-center space-x-3">
+                <i data-lucide="file-spreadsheet" class="w-6 h-6 text-indigo-600 flex-shrink-0"></i>
+                <div>
+                    <h3 class="text-sm font-semibold text-indigo-900">Muat Naik Data Excel Sedia Ada / Simpan Rekod</h3>
+                    <p class="text-xs text-indigo-700">Muat naik fail CSV (dari Excel) untuk memasukkan data sekolah anda atau muat turun sandaran.</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 w-full md:w-auto">
+                <label class="cursor-pointer bg-white border border-indigo-300 hover:bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center justify-center gap-1 w-full md:w-auto shadow-sm">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import CSV/Excel
+                    <input type="file" id="csvFileInput" accept=".csv" class="hidden" onchange="importCSV(event)">
+                </label>
+                <button onclick="resetToSampleData()" class="text-xs text-slate-500 underline hover:text-slate-800 px-2 py-1">
+                    Muat Data Contoh
+                </button>
+            </div>
+        </div>
+
+        <!-- Filter & Search Panel -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 no-print">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                <!-- Search Box -->
+                <div class="lg:col-span-2 relative">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Cari Murid / No. KP</label>
+                    <div class="relative">
+                        <input type="text" id="searchInput" placeholder="Taip Nama, No KP, atau Kelas..." 
+                            class="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                            oninput="renderTable()">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                    </div>
+                </div>
+
+                <!-- Filter Tingkatan -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tingkatan</label>
+                    <select id="filterTingkatan" class="w-full border border-slate-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" onchange="renderTable()">
+                        <option value="">Semua Tingkatan</option>
+                        <option value="Tingkatan 1">Tingkatan 1</option>
+                        <option value="Tingkatan 2">Tingkatan 2</option>
+                        <option value="Tingkatan 3">Tingkatan 3</option>
+                        <option value="Tingkatan 4">Tingkatan 4</option>
+                        <option value="Tingkatan 5">Tingkatan 5</option>
+                    </select>
+                </div>
+
+                <!-- Filter Rumah Sukan -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Rumah Sukan</label>
+                    <select id="filterRumah" class="w-full border border-slate-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" onchange="renderTable()">
+                        <option value="">Semua Rumah</option>
+                        <option value="Merah">Merah</option>
+                        <option value="Biru">Biru</option>
+                        <option value="Hijau">Hijau</option>
+                        <option value="Kuning">Kuning</option>
+                    </select>
+                </div>
+
+                <!-- Filter Jantina -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Jantina</label>
+                    <select id="filterJantina" class="w-full border border-slate-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" onchange="renderTable()">
+                        <option value="">Semua Jantina</option>
+                        <option value="Lelaki">Lelaki</option>
+                        <option value="Perempuan">Perempuan</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Student Table -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center no-print">
+                <span class="text-sm font-semibold text-slate-700">Keputusan Paparan (<span id="recordCount">0</span> murid)</span>
+                <button onclick="clearFilters()" class="text-xs text-indigo-600 hover:underline">Kosongkan Tapisan (Reset)</button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 text-xs font-bold uppercase tracking-wider">
+                            <th class="p-3 border-b">#</th>
+                            <th class="p-3 border-b">Nama Murid</th>
+                            <th class="p-3 border-b">No. KP / ID</th>
+                            <th class="p-3 border-b">Jantina</th>
+                            <th class="p-3 border-b">Tingkatan</th>
+                            <th class="p-3 border-b">Kelas</th>
+                            <th class="p-3 border-b">Rumah Sukan</th>
+                            <th class="p-3 border-b text-center no-print">Tindakan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentTableBody" class="divide-y divide-slate-200 text-sm">
+                        <!-- Data populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal 1: Tambah Murid Baru (Tingkatan 1 / Pindahan) -->
+    <div id="addStudentModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 hidden z-50 no-print">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-lg font-bold text-slate-800">Daftar Murid Baru (Tingkatan 1 / Pindahan)</h3>
+                <button onclick="closeModal('addStudentModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="addStudentForm" onsubmit="handleAddStudent(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Penuh Murid *</label>
+                    <input type="text" id="newNama" required class="w-full border border-slate-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 uppercase">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">No. KP / MyKad *</label>
+                        <input type="text" id="newNokp" required placeholder="091012-10-xxxx" class="w-full border border-slate-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jantina *</label>
+                        <select id="newJantina" required class="w-full border border-slate-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500">
+                            <option value="Lelaki">Lelaki</option>
+                            <option value="Perempuan">Perempuan</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tingkatan *</label>
+                        <select id="newTingkatan" required class="w-full border border-slate-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500">
+                            <option value="Tingkatan 1">Tingkatan 1</option>
+                            <option value="Tingkatan 2">Tingkatan 2</option>
+                            <option value="Tingkatan 3">Tingkatan 3</option>
+                            <option value="Tingkatan 4">Tingkatan 4</option>
+                            <option value="Tingkatan 5">Tingkatan 5</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kelas *</label>
+                        <input type="text" id="newKelas" required placeholder="Cth: 1 Amanah" class="w-full border border-slate-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Rumah Sukan *</label>
+                    <select id="newRumah" required class="w-full border border-slate-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500">
+                        <option value="AUTO">-- Agihan Automatik (Rumah Paling Sedikit) --</option>
+                        <option value="Merah">Merah</option>
+                        <option value="Biru">Biru</option>
+                        <option value="Hijau">Hijau</option>
+                        <option value="Kuning">Kuning</option>
+                    </select>
+                    <p class="text-[11px] text-slate-500 mt-1">Gunakan "Agihan Automatik" untuk seimbangkan bilangan ahli rumah sukan.</p>
+                </div>
+                <div class="pt-3 flex justify-end space-x-2 border-t">
+                    <button type="button" onclick="closeModal('addStudentModal')" class="px-4 py-2 border rounded-lg text-sm text-slate-600 hover:bg-slate-50">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium">Simpan Murid</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: Kemaskini Kelas Pukal (T3 ke T4 / Naik Kelas) -->
+    <div id="bulkClassModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 hidden z-50 no-print">
+        <div class="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 space-y-4">
+            <div class="flex justify-between items-center border-b pb-3">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">Kemaskini Kelas Pukal (Tingkatan 3 ke 4)</h3>
+                    <p class="text-xs text-slate-500">Rumah sukan murid DIJAMIN kekal dan tidak akan hilang!</p>
+                </div>
+                <button onclick="closeModal('bulkClassModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            
+            <div class="space-y-4">
+                <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800">
+                    <i data-lucide="shield-check" class="w-4 h-4 inline mr-1 text-amber-600"></i>
+                    Sistem ini direka khas supaya apabila murid Tingkatan 3 berpindah ke kelas baharu di Tingkatan 4, data <strong>Rumah Sukan asal mereka terpelihara secara automatik</strong>.
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Tingkatan Asal</label>
+                    <select id="bulkSourceTingkatan" class="w-full border border-slate-300 rounded-lg p-2 text-sm" onchange="updateBulkClassList()">
+                        <option value="Tingkatan 3">Tingkatan 3</option>
+                        <option value="Tingkatan 1">Tingkatan 1</option>
+                        <option value="Tingkatan 2">Tingkatan 2</option>
+                        <option value="Tingkatan 4">Tingkatan 4</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Kelas Asal</label>
+                    <select id="bulkSourceKelas" class="w-full border border-slate-300 rounded-lg p-2 text-sm">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-2 border-t">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tingkatan Baharu</label>
+                        <select id="bulkTargetTingkatan" class="w-full border border-slate-300 rounded-lg p-2 text-sm">
+                            <option value="Tingkatan 4">Tingkatan 4</option>
+                            <option value="Tingkatan 2">Tingkatan 2</option>
+                            <option value="Tingkatan 3">Tingkatan 3</option>
+                            <option value="Tingkatan 5">Tingkatan 5</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kelas Baharu</label>
+                        <input type="text" id="bulkTargetKelas" placeholder="Cth: 4 Sains" class="w-full border border-slate-300 rounded-lg p-2 text-sm">
+                    </div>
+                </div>
+
+                <div class="pt-3 flex justify-end space-x-2 border-t">
+                    <button type="button" onclick="closeModal('bulkClassModal')" class="px-4 py-2 border rounded-lg text-sm text-slate-600 hover:bg-slate-50">Batal</button>
+                    <button type="button" onclick="handleBulkClassUpdate()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-medium">Kemaskini Kelas</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Individual Student Modal -->
+    <div id="editStudentModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 hidden z-50 no-print">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-lg font-bold text-slate-800">Edit Maklumat Murid</h3>
+                <button onclick="closeModal('editStudentModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="editStudentForm" onsubmit="handleEditStudent(event)" class="space-y-3">
+                <input type="hidden" id="editStudentId">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Penuh Murid</label>
+                    <input type="text" id="editNama" required class="w-full border border-slate-300 rounded-lg p-2 text-sm uppercase">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">No. KP / ID</label>
+                        <input type="text" id="editNokp" required class="w-full border border-slate-300 rounded-lg p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jantina</label>
+                        <select id="editJantina" required class="w-full border border-slate-300 rounded-lg p-2 text-sm">
+                            <option value="Lelaki">Lelaki</option>
+                            <option value="Perempuan">Perempuan</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tingkatan</label>
+                        <select id="editTingkatan" required class="w-full border border-slate-300 rounded-lg p-2 text-sm">
+                            <option value="Tingkatan 1">Tingkatan 1</option>
+                            <option value="Tingkatan 2">Tingkatan 2</option>
+                            <option value="Tingkatan 3">Tingkatan 3</option>
+                            <option value="Tingkatan 4">Tingkatan 4</option>
+                            <option value="Tingkatan 5">Tingkatan 5</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas</label>
+                        <input type="text" id="editKelas" required class="w-full border border-slate-300 rounded-lg p-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Rumah Sukan</label>
+                    <select id="editRumah" required class="w-full border border-slate-300 rounded-lg p-2 text-sm">
+                        <option value="Merah">Merah</option>
+                        <option value="Biru">Biru</option>
+                        <option value="Hijau">Hijau</option>
+                        <option value="Kuning">Kuning</option>
+                    </select>
+                </div>
+                <div class="pt-3 flex justify-end space-x-2 border-t">
+                    <button type="button" onclick="closeModal('editStudentModal')" class="px-4 py-2 border rounded-lg text-sm text-slate-600 hover:bg-slate-50">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JS Logic -->
+    <script>
+        // Sample Initial Data
+        const SAMPLE_STUDENTS = [
+            { id: "1001", nama: "Ahmad Zaki Bin Rosli", nokp: "090105-10-5431", jantina: "Lelaki", tingkatan: "Tingkatan 3", kelas: "3 Cemerlang", rumah: "Merah" },
+            { id: "1002", nama: "Siti Nurhaliza Binti Hassan", nokp: "090412-08-6120", jantina: "Perempuan", tingkatan: "Tingkatan 3", kelas: "3 Cemerlang", rumah: "Biru" },
+            { id: "1003", nama: "Muhamad Amirul Amir", nokp: "090823-14-5589", jantina: "Lelaki", tingkatan: "Tingkatan 3", kelas: "3 Bijak", rumah: "Hijau" },
+            { id: "1004", nama: "Chong Wei Kiat", nokp: "091102-07-5113", jantina: "Lelaki", tingkatan: "Tingkatan 3", kelas: "3 Bijak", rumah: "Kuning" },
+            { id: "1005", nama: "Nurul Izzah Binti Anwar", nokp: "100215-10-8842", jantina: "Perempuan", tingkatan: "Tingkatan 2", kelas: "2 Amanah", rumah: "Merah" },
+            { id: "1006", nama: "Kavitha A/P Muthu", nokp: "100619-08-3324", jantina: "Perempuan", tingkatan: "Tingkatan 2", kelas: "2 Amanah", rumah: "Biru" },
+            { id: "1007", nama: "Danial Haiqal Bin Zakaria", nokp: "110304-10-9011", jantina: "Lelaki", tingkatan: "Tingkatan 1", kelas: "1 Tekun", rumah: "Hijau" },
+            { id: "1008", nama: "Farah Ann Binti Abdul", nokp: "110712-05-4422", jantina: "Perempuan", tingkatan: "Tingkatan 1", kelas: "1 Tekun", rumah: "Kuning" }
+        ];
+
+        let students = [];
+
+        // Initialize Application
+        document.addEventListener("DOMContentLoaded", () => {
+            const stored = localStorage.getItem("rumahsukan_data");
+            if (stored) {
+                try {
+                    students = JSON.parse(stored);
+                } catch(e) {
+                    students = SAMPLE_STUDENTS;
+                }
+            } else {
+                students = SAMPLE_STUDENTS;
+                saveData();
+            }
+
+            document.getElementById("printDate").innerText = new Date().toLocaleDateString('ms-MY', { year: 'numeric', month: 'long', day: 'numeric' });
+            lucide.createIcons();
+            renderTable();
+            updateBulkClassList();
+        });
+
+        function saveData() {
+            localStorage.setItem("rumahsukan_data", JSON.stringify(students));
+            renderTable();
+        }
+
+        function resetToSampleData() {
+            if (confirm("Adakah anda pasti mahu memuat semula data contoh? Data semasa akan digantikan.")) {
+                students = [...SAMPLE_STUDENTS];
+                saveData();
+            }
+        }
+
+        // Render Table and Summary Stats
+        function renderTable() {
+            const search = document.getElementById("searchInput").value.toLowerCase();
+            const fTingkatan = document.getElementById("filterTingkatan").value;
+            const fRumah = document.getElementById("filterRumah").value;
+            const fJantina = document.getElementById("filterJantina").value;
+
+            // Filter logic
+            const filtered = students.filter(s => {
+                const matchSearch = s.nama.toLowerCase().includes(search) || 
+                                    s.nokp.toLowerCase().includes(search) || 
+                                    s.kelas.toLowerCase().includes(search);
+                const matchTingkatan = fTingkatan === "" || s.tingkatan === fTingkatan;
+                const matchRumah = fRumah === "" || s.rumah === fRumah;
+                const matchJantina = fJantina === "" || s.jantina === fJantina;
+                return matchSearch && matchTingkatan && matchRumah && matchJantina;
+            });
+
+            // Update stats
+            const total = students.length;
+            const merahCount = students.filter(s => s.rumah === "Merah").length;
+            const biruCount = students.filter(s => s.rumah === "Biru").length;
+            const hijauCount = students.filter(s => s.rumah === "Hijau").length;
+            const kuningCount = students.filter(s => s.rumah === "Kuning").length;
+
+            document.getElementById("statTotal").innerText = total;
+            document.getElementById("statMerah").innerText = merahCount;
+            document.getElementById("statBiru").innerText = biruCount;
+            document.getElementById("statHijau").innerText = hijauCount;
+            document.getElementById("statKuning").innerText = kuningCount;
+
+            document.getElementById("pctMerah").innerText = total ? `${Math.round((merahCount/total)*100)}% dari keseluruhan` : '0%';
+            document.getElementById("pctBiru").innerText = total ? `${Math.round((biruCount/total)*100)}% dari keseluruhan` : '0%';
+            document.getElementById("pctHijau").innerText = total ? `${Math.round((hijauCount/total)*100)}% dari keseluruhan` : '0%';
+            document.getElementById("pctKuning").innerText = total ? `${Math.round((kuningCount/total)*100)}% dari keseluruhan` : '0%';
+
+            document.getElementById("recordCount").innerText = filtered.length;
+
+            // Render Table Rows
+            const tbody = document.getElementById("studentTableBody");
+            tbody.innerHTML = "";
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-slate-400">Tiada rekod murid ditemui.</td></tr>`;
+                return;
+            }
+
+            filtered.forEach((s, idx) => {
+                let houseBadge = '';
+                if(s.rumah === 'Merah') houseBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">Merah</span>';
+                else if(s.rumah === 'Biru') houseBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700">Biru</span>';
+                else if(s.rumah === 'Hijau') houseBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Hijau</span>';
+                else if(s.rumah === 'Kuning') houseBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-yellow-100 text-yellow-800">Kuning</span>';
+
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-slate-50 transition";
+                tr.innerHTML = `
+                    <td class="p-3 font-medium text-slate-500">${idx + 1}</td>
+                    <td class="p-3 font-semibold text-slate-900">${s.nama}</td>
+                    <td class="p-3 text-slate-600">${s.nokp}</td>
+                    <td class="p-3 text-slate-600">${s.jantina}</td>
+                    <td class="p-3 text-slate-600">${s.tingkatan}</td>
+                    <td class="p-3 text-slate-600 font-medium">${s.kelas}</td>
+                    <td class="p-3">${houseBadge}</td>
+                    <td class="p-3 text-center no-print space-x-1">
+                        <button onclick="openEditModal('${s.id}')" class="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="Edit">
+                            <i data-lucide="edit-3" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="deleteStudent('${s.id}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Padam">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            lucide.createIcons();
+        }
+
+        // Auto-assign sports house based on least filled house
+        function getAutoAssignedHouse() {
+            const counts = { Merah: 0, Biru: 0, Hijau: 0, Kuning: 0 };
+            students.forEach(s => {
+                if (counts[s.rumah] !== undefined) counts[s.rumah]++;
+            });
+            let minHouse = "Merah";
+            let minVal = counts.Merah;
+            for (let h in counts) {
+                if (counts[h] < minVal) {
+                    minVal = counts[h];
+                    minHouse = h;
+                }
+            }
+            return minHouse;
+        }
+
+        // Add Student Form Handler
+        function handleAddStudent(e) {
+            e.preventDefault();
+            let selectedRumah = document.getElementById("newRumah").value;
+            if (selectedRumah === "AUTO") {
+                selectedRumah = getAutoAssignedHouse();
+            }
+
+            const newStudent = {
+                id: Date.now().toString(),
+                nama: document.getElementById("newNama").value.trim().toUpperCase(),
+                nokp: document.getElementById("newNokp").value.trim(),
+                jantina: document.getElementById("newJantina").value,
+                tingkatan: document.getElementById("newTingkatan").value,
+                kelas: document.getElementById("newKelas").value.trim(),
+                rumah: selectedRumah
+            };
+
+            students.push(newStudent);
+            saveData();
+            closeModal('addStudentModal');
+            document.getElementById("addStudentForm").reset();
+            alert(`Murid ${newStudent.nama} berjaya didaftarkan ke Rumah ${selectedRumah}!`);
+        }
+
+        // Edit Modal Handler
+        function openEditModal(id) {
+            const s = students.find(item => item.id === id);
+            if (!s) return;
+            document.getElementById("editStudentId").value = s.id;
+            document.getElementById("editNama").value = s.nama;
+            document.getElementById("editNokp").value = s.nokp;
+            document.getElementById("editJantina").value = s.jantina;
+            document.getElementById("editTingkatan").value = s.tingkatan;
+            document.getElementById("editKelas").value = s.kelas;
+            document.getElementById("editRumah").value = s.rumah;
+            openModal('editStudentModal');
+        }
+
+        function handleEditStudent(e) {
+            e.preventDefault();
+            const id = document.getElementById("editStudentId").value;
+            const index = students.findIndex(item => item.id === id);
+            if (index !== -1) {
+                students[index].nama = document.getElementById("editNama").value.trim().toUpperCase();
+                students[index].nokp = document.getElementById("editNokp").value.trim();
+                students[index].jantina = document.getElementById("editJantina").value;
+                students[index].tingkatan = document.getElementById("editTingkatan").value;
+                students[index].kelas = document.getElementById("editKelas").value.trim();
+                students[index].rumah = document.getElementById("editRumah").value;
+                saveData();
+                closeModal('editStudentModal');
+            }
+        }
+
+        function deleteStudent(id) {
+            const s = students.find(item => item.id === id);
+            if (s && confirm(`Adakah anda pasti mahu memadam rekod ${s.nama}?`)) {
+                students = students.filter(item => item.id !== id);
+                saveData();
+            }
+        }
+
+        // Bulk Class Update Handler (T3 to T4 Progression with Sports House Preserved)
+        function updateBulkClassList() {
+            const selectedTingkatan = document.getElementById("bulkSourceTingkatan").value;
+            const classes = [...new Set(students.filter(s => s.tingkatan === selectedTingkatan).map(s => s.kelas))];
+            
+            const selectKelas = document.getElementById("bulkSourceKelas");
+            selectKelas.innerHTML = "";
+            if (classes.length === 0) {
+                selectKelas.innerHTML = `<option value="">-- Tiada kelas ditemui --</option>`;
+                return;
+            }
+            classes.forEach(c => {
+                const opt = document.createElement("option");
+                opt.value = c;
+                opt.innerText = c;
+                selectKelas.appendChild(opt);
+            });
+        }
+
+        function handleBulkClassUpdate() {
+            const srcTingkatan = document.getElementById("bulkSourceTingkatan").value;
+            const srcKelas = document.getElementById("bulkSourceKelas").value;
+            const targetTingkatan = document.getElementById("bulkTargetTingkatan").value;
+            const targetKelas = document.getElementById("bulkTargetKelas").value.trim();
+
+            if (!srcKelas || !targetKelas) {
+                alert("Sila pastikan kelas asal dan nama kelas baharu telah diisi!");
+                return;
+            }
+
+            let updatedCount = 0;
+            students.forEach(s => {
+                if (s.tingkatan === srcTingkatan && s.kelas === srcKelas) {
+                    s.tingkatan = targetTingkatan;
+                    s.kelas = targetKelas;
+                    // Rumah sukan (s.rumah) TIDAK disentuh sama sekali!
+                    updatedCount++;
+                }
+            });
+
+            if (updatedCount > 0) {
+                saveData();
+                closeModal('bulkClassModal');
+                alert(`Berjaya! ${updatedCount} murid dari ${srcKelas} telah dikemaskini ke ${targetKelas} (${targetTingkatan}). Rumah sukan mereka kekal terpelihara.`);
+            } else {
+                alert("Tiada murid ditemui untuk kelas yang dipilih.");
+            }
+        }
+
+        // Filter clearing
+        function clearFilters() {
+            document.getElementById("searchInput").value = "";
+            document.getElementById("filterTingkatan").value = "";
+            document.getElementById("filterRumah").value = "";
+            document.getElementById("filterJantina").value = "";
+            renderTable();
+        }
+
+        // Export to CSV
+        function exportCSV() {
+            if (students.length === 0) {
+                alert("Tiada data untuk dieksport.");
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,NAMA,NO KP,JANTINA,TINGKATAN,KELAS,RUMAH SUKAN
+";
+            students.forEach(s => {
+                csvContent += `"${s.nama}","${s.nokp}","${s.jantina}","${s.tingkatan}","${s.kelas}","${s.rumah}"
+`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `data_rumah_sukan_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Import CSV
+        function importCSV(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const text = event.target.result;
+                const lines = text.split("
+");
+                let importedStudents = [];
+
+                for (let i = 1; i < lines.length; i++) {
+                    const line = lines[i].trim();
+                    if (!line) continue;
+
+                    // Parse comma separated values handling quotes
+                    const parts = line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(p => p.replace(/^"|"$/g, '').trim());
+
+                    if (parts.length >= 6) {
+                        importedStudents.push({
+                            id: (Date.now() + i).toString(),
+                            nama: parts[0].toUpperCase(),
+                            nokp: parts[1],
+                            jantina: parts[2],
+                            tingkatan: parts[3],
+                            kelas: parts[4],
+                            rumah: parts[5]
+                        });
+                    }
+                }
+
+                if (importedStudents.length > 0) {
+                    if (confirm(`Menemui ${importedStudents.length} murid dalam fail CSV. Adakah anda mahu menggantikan/menambah data ini?`)) {
+                        students = importedStudents;
+                        saveData();
+                        alert("Data CSV berjaya dimuat naik!");
+                    }
+                } else {
+                    alert("Format CSV tidak sah. Pastikan lajur: NAMA, NO KP, JANTINA, TINGKATAN, KELAS, RUMAH SUKAN");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Modal Helpers
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
